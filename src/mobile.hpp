@@ -1,6 +1,8 @@
-#ifdef GEODE_IS_MOBILE
 #pragma once
 
+#include <Geode/platform/platform.hpp>
+
+#ifdef GEODE_IS_MOBILE
 #include <Geode/Geode.hpp>
 #include <vector>
 

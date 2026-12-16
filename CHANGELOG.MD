@@ -1,3 +1,8 @@
+# 1.4.1
+- Updated for Geometry Dash 2.2091 and Geode 6.1.0.
+- Updated the mobile pause-menu button and touch handling for the new pause layout.
+- Horizontal scrolling no longer changes the zoom. Holding the menu key toggles it once.
+
 # 1.4.0
 - Updated to Geode 5.6.1 *(Sorry for the delay guys!)*
 - Fixed several mobile issues where buttons stop working after zooming

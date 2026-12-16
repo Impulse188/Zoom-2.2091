@@ -1,8 +1,7 @@
-#ifdef GEODE_IS_MOBILE
-
-#include "utils.hpp"
 #include "mobile.hpp"
-#include "settings.hpp"
+
+#ifdef GEODE_IS_MOBILE
+#include "utils.hpp"
 
 #include <algorithm>
 #include <Geode/modify/PauseLayer.hpp>
@@ -48,19 +47,16 @@ bool AndroidZoomLayer::init(CCNode* sceneLayer) {
 		return false;
 	}
 
-	sceneLayer->addChild(this);
-
-	if (!this->getPlayLayer()) {
+	if (!sceneLayer->getChildByID("PlayLayer")) {
 		geode::log::error("PlayLayer is null!");
 		return false;
 	}
 
-	if (!this->getPauseLayer()) {
+	auto pauseLayer = sceneLayer->getChildByID("PauseLayer");
+	if (!pauseLayer) {
 		geode::log::error("PauseLayer is null!");
 		return false;
 	}
-
-	this->getPauseLayer()->setVisible(false);
 
 	// Thanks SillyDoggo for the code snippet :D
 	// https://github.com/TheSillyDoggo/GeodeMenu/blob/17b19215b80a263379a560edfaf63c2a3f17e2f8/src/Client/AndroidUI.cpp#L28
@@ -83,13 +79,14 @@ bool AndroidZoomLayer::init(CCNode* sceneLayer) {
 	m_backMenu->addChild(backBtn);
 
 	this->setID("AndroidZoomLayer"_spr);
-    this->setZOrder(11); // One above PauseLayer
-
 	this->setTouchPriority(-250);
 	this->setTouchEnabled(true);
 
-	m_backMenu->setTouchPriority(CCDirector::sharedDirector()->getTouchDispatcher()->getTargetPrio());
-	CCDirector::sharedDirector()->getTouchDispatcher()->registerForcePrio(m_backMenu, 2);
+	sceneLayer->addChild(this, pauseLayer->getZOrder() + 1);
+	auto dispatcher = CCTouchDispatcher::get();
+	m_backMenu->setTouchPriority(dispatcher->getTargetPrio());
+	dispatcher->registerForcePrio(m_backMenu, 2, 0);
+	pauseLayer->setVisible(false);
 
 	geode::log::info("AndroidZoomLayer initialized!");
 	return true;
@@ -242,7 +239,8 @@ class $modify(AndroidZoomPauseLayer, PauseLayer) {
 	void customSetup() {
 		PauseLayer::customSetup();
 
-		auto rightButtonMenu = getChildByID("right-button-menu");
+		auto rightButtonMenu = getChildByIDRecursive("right-button-menu");
+		if (!rightButtonMenu || rightButtonMenu->getChildByID("zoom-button"_spr)) return;
 
 		auto zoomButtonSprite = CircleButtonSprite::createWithSprite("zoom_button.png"_spr, 1.0f, CircleBaseColor::Green, CircleBaseSize::MediumAlt);
 		zoomButtonSprite->getTopNode()->setScale(1.0f);

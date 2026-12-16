@@ -1,6 +1,8 @@
-#ifdef GEODE_IS_DESKTOP
 #pragma once
 
+#include <Geode/platform/platform.hpp>
+
+#ifdef GEODE_IS_DESKTOP
 #include <Geode/Geode.hpp>
 
 using namespace geode::prelude;

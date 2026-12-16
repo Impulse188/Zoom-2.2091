@@ -1,7 +1,7 @@
-#ifdef GEODE_IS_DESKTOP
-
-#include "utils.hpp"
 #include "desktop.hpp"
+
+#ifdef GEODE_IS_DESKTOP
+#include "utils.hpp"
 #include "settings.hpp"
 
 #include <Geode/Geode.hpp>
@@ -22,6 +22,13 @@
 
 using namespace geode::prelude;
 
+namespace {
+	CCNode* findSceneLayer(char const* id) {
+		auto scene = CCScene::get();
+		return scene ? scene->getChildByID(id) : nullptr;
+	}
+}
+
 WindowsZoomManager* WindowsZoomManager::get() {
 	static auto inst = new WindowsZoomManager;
 	return inst;
@@ -30,21 +37,21 @@ WindowsZoomManager* WindowsZoomManager::get() {
 void WindowsZoomManager::togglePauseMenu() {
 	if (!isPaused) return;
 
-	CCNode* pauseLayer = CCScene::get()->getChildByID("PauseLayer");
+	CCNode* pauseLayer = findSceneLayer("PauseLayer");
 	if (!pauseLayer) return;
 
 	pauseLayer->setVisible(!pauseLayer->isVisible());
 }
 
 void WindowsZoomManager::setPauseMenuVisible(bool visible) {
-	CCNode* pauseLayer = CCScene::get()->getChildByID("PauseLayer");
+	CCNode* pauseLayer = findSceneLayer("PauseLayer");
 	if (!pauseLayer) return;
 
 	pauseLayer->setVisible(visible);
 }
 
 void WindowsZoomManager::setZoom(float zoom) {
-	CCNode* playLayer = CCScene::get()->getChildByID("PlayLayer");
+	CCNode* playLayer = findSceneLayer("PlayLayer");
 	if (!playLayer) return;
 
 	playLayer->setScale(zoom);
@@ -52,7 +59,7 @@ void WindowsZoomManager::setZoom(float zoom) {
 }
 
 void WindowsZoomManager::zoom(float delta) {
-	CCNode* playLayer = CCScene::get()->getChildByID("PlayLayer");
+	CCNode* playLayer = findSceneLayer("PlayLayer");
 	if (!playLayer) return;
 
 	// CCPoint mouseScreenPos = getMousePosOnScreen();
@@ -63,7 +70,7 @@ void WindowsZoomManager::zoom(float delta) {
 }
 
 void WindowsZoomManager::move(CCPoint delta) {
-	CCNode* playLayer = CCScene::get()->getChildByID("PlayLayer");
+	CCNode* playLayer = findSceneLayer("PlayLayer");
 	if (!playLayer) return;
 
 	CCPoint pos = playLayer->getPosition();
@@ -73,7 +80,7 @@ void WindowsZoomManager::move(CCPoint delta) {
 }
 
 void WindowsZoomManager::setPos(float x, float y) {
-	CCNode* playLayer = CCScene::get()->getChildByID("PlayLayer");
+	CCNode* playLayer = findSceneLayer("PlayLayer");
 	if (!playLayer) return;
 
 	playLayer->setPosition(CCPoint{ x, y });
@@ -82,7 +89,7 @@ void WindowsZoomManager::setPos(float x, float y) {
 }
 
 float WindowsZoomManager::getZoom() {
-	CCNode* playLayer = CCScene::get()->getChildByID("PlayLayer");
+	CCNode* playLayer = findSceneLayer("PlayLayer");
 	if (!playLayer) return 1.0f;
 
 	return playLayer->getScale();
@@ -106,7 +113,7 @@ CCPoint WindowsZoomManager::getMousePosOnNode(CCNode* node) {
 void WindowsZoomManager::update(float dt) {
 	if (!isPaused) return;
 
-	if (!CCScene::get()->getChildByID("PauseLayer")) {
+	if (!findSceneLayer("PauseLayer")) {
 		this->onResume();
 		return;
 	}
@@ -142,14 +149,14 @@ void WindowsZoomManager::onPause() {
 }
 
 void WindowsZoomManager::onScroll(float y, float x) {
-	if (!isPaused) return;
+	if (!isPaused || y == 0.f) return;
 
-	if (!CCScene::get()->getChildByID("PauseLayer")) {
+	if (!findSceneLayer("PauseLayer")) {
 		this->onResume();
 		return;
 	}
 
-	CCNode* playLayer = CCScene::get()->getChildByID("PlayLayer");
+	CCNode* playLayer = findSceneLayer("PlayLayer");
 	if (!playLayer) return;
 
 	if (SettingsManager::get()->altDisablesZoom) {
@@ -179,7 +186,7 @@ void WindowsZoomManager::onScroll(float y, float x) {
 }
 
 void WindowsZoomManager::onScreenModified() {
-	CCNode* playLayer = CCScene::get()->getChildByID("PlayLayer");
+	CCNode* playLayer = findSceneLayer("PlayLayer");
 	if (!playLayer) return;
 
 	clampPlayLayerPos(playLayer);
@@ -188,18 +195,17 @@ void WindowsZoomManager::onScreenModified() {
 
 class $modify(PauseLayer) {
 	void customSetup() {
+		PauseLayer::customSetup();
 		this->addEventListener(
-            KeybindSettingPressedEventV3(Mod::get(), "toggle-menu"),
-            [this](Keybind const& keybind, bool down, bool repeat, double timestamp) {
-                if (down) {
+			KeybindSettingPressedEventV3(Mod::get(), "toggle-menu"),
+			[](Keybind const&, bool down, bool repeat, double) {
+				if (down && !repeat) {
 					WindowsZoomManager::get()->togglePauseMenu();
 				}
 
 				return ListenerResult::Propagate;
-            }
-        );
-
-		PauseLayer::customSetup();
+			}
+		);
 	}
 
 	void onResume(CCObject* sender) {
@@ -239,9 +245,9 @@ class $modify(PlayLayer) {
 		PlayLayer::startGame();
 	}
 
-	bool init(GJGameLevel* level, bool useReplay, bool dontCreateObjects) {
+	bool init(GJGameLevel* level, bool dontCreateObjects) {
 		WindowsZoomManager::get()->onResume();
-		return PlayLayer::init(level, useReplay, dontCreateObjects);
+		return PlayLayer::init(level, dontCreateObjects);
 	}
 };
 
